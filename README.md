@@ -24,9 +24,9 @@ Web: https://nusarempah-koperasi.pages.dev · Cara menguji semua fitur: [docs/pa
 
 ```powershell
 cd packages/nr_core; flutter test         # 39 uji aturan inti + sinkron SQL
-cd tools/dbtest; npm install; npm test    # 905 uji database + uji aktivasi
+cd tools/dbtest; npm install; npm test    # 924 uji database + uji aktivasi
 cd apps/nr_app; flutter test              # 52 uji aplikasi (termasuk enkripsi DB)
-cd apps/nr_web; flutter test              # 36 uji web koperasi
+cd apps/nr_web; flutter test              # 37 uji web koperasi
 ```
 
 ## Menjalankan aplikasi

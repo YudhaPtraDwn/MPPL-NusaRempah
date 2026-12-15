@@ -29,6 +29,7 @@ Uji live menulis ke proyek Supabase **pengembangan**, bukan data koperasi sunggu
 
 - Portal petani (tombol di halaman masuk): kode struk `K7M2Q9XA3B` + 4 angka HP `0001`.
 - Portal eksportir: kode batch `BX7K2M9QRA`.
+- Katalog pembeli: tombol **Calon pembeli: katalog & keunggulan** di halaman masuk, atau tambahkan `?katalog` di alamat. Kirim permintaan penawaran, lalu masuk sebagai admin → **Permintaan pembeli** untuk mengirim penawaran.
 
 ### Aplikasi demo
 
@@ -133,6 +134,11 @@ Centang tiap butir. Kolom "Fitur" mengacu ke kode di dokumen persiapan.
 | Masuk riwayat: kode struk + 4 angka akhir HP petani | Hanya transaksi petani itu; salah 5× dikunci sementara | P12 |
 | Kirim pengaduan (boleh tanpa nama) → cek status dengan kodenya | Masuk ke web **Pengaduan**; pendamping menindaklanjuti dengan tenggat 3 hari kerja | P4 |
 | Pembeli/eksportir: buka tautan di label batch atau ketik kodenya | Asal sampai desa & luas lahan, nama petani tersamar, tanpa harga/kontak | P6 |
+| Calon pembeli: buka `?katalog` | Katalog cengkeh & pala per kelas, keunggulan, dan bukti mutu dari bulan yang sudah dikunci (kosong bila belum ada bulan terkunci); tanpa harga & stok | S1 |
+| Katalog → **Minta penawaran** → isi perusahaan, negara, kontak, komoditas, kelas, kg (≥ 50), bulan kirim | Muncul kode **PP…** sebagai bukti permintaan, status "Diterima, menunggu dihubungi" | S2 |
+| Admin → **Permintaan pembeli** → Tindak lanjut → Dihubungi, lalu Penawaran (harga/kg, berlaku sampai, syarat) | Status berubah; kontak pembeli hanya terlihat di sini; tercatat di audit | S3 |
+| Katalog → ketik kode PP → **Cek bukti** | Bukti penawaran: harga/kg, nilai total, berlaku sampai, syarat; tanpa kontak | S2–S3 |
+| Admin → Tindak lanjut → Sepakat (atau Batal dengan alasan) | Bukti di katalog berubah menjadi "Sepakat"/"Dibatalkan"; tidak bisa diubah lagi | S3 |
 
 **6. Web: admin, pengurus, pendamping**
 
@@ -158,16 +164,19 @@ Centang tiap butir. Kolom "Fitur" mengacu ke kode di dokumen persiapan.
 - Kode batch draf / asal-asalan di portal eksportir → "Batch tidak ditemukan".
 - Ubah data bulanan yang sudah terkunci tanpa koreksi admin → ditolak.
 - Web lama diam → keluar otomatis.
+- Permintaan penawaran di bawah 50 kg atau bulan kirim lewat → ditolak; lebih dari 5 permintaan per jam dari satu IP → "Terlalu banyak percobaan".
+- Sepakat atas penawaran yang lewat masa berlaku → ditolak, kirim penawaran baru dulu. Batal tanpa alasan → ditolak.
+- Selain admin membuka menu Permintaan pembeli → tidak tampil.
 
 ---
 
 ## C. Uji otomatis (pengembang)
 
 ```powershell
-cd tools/dbtest; node run.mjs                 # 905 uji basis data (tiap endpoint x semua peran, anon, tanpa login)
+cd tools/dbtest; node run.mjs                 # 924 uji basis data (tiap endpoint x semua peran, anon, tanpa login)
 cd packages/nr_core; flutter test             # 39 uji aturan inti
 cd apps/nr_app; flutter test                  # 52 uji aplikasi
-cd apps/nr_web; flutter test                  # 36 uji web
+cd apps/nr_web; flutter test                  # 37 uji web
 node tools/dbtest/cek_skema_lengkap.mjs       # skema gabungan terpasang utuh
 ```
 

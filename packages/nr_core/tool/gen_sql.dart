@@ -10,7 +10,7 @@ import 'package:nr_core/nr_core.dart';
 // Berkas migrasi data acuan TERBARU. Migrasi yang sudah terpasang di produksi
 // tidak boleh diubah: bila matriks berubah setelah dipasang, ganti nama berkas
 // di sini ke nomor migrasi baru. Isinya idempoten (menyinkronkan, bukan menambah).
-const berkasMigrasi = '../../supabase/migrations/20261218002800_data_acuan_r3d.sql';
+const berkasMigrasi = '../../supabase/migrations/20261218003000_data_acuan_r3e.sql';
 
 String _q(String s) => "'${s.replaceAll("'", "''")}'";
 

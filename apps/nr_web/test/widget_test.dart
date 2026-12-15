@@ -9,6 +9,7 @@ import 'package:nr_web/api_demo.dart';
 import 'package:nr_web/peramban/peramban.dart';
 import 'package:nr_web/sesi_web.dart';
 import 'package:nr_web/ui/halaman_batch.dart';
+import 'package:nr_web/ui/katalog_pembeli.dart';
 import 'package:nr_web/ui/kerangka.dart';
 import 'package:nr_web/ui/umum_web.dart';
 
@@ -89,6 +90,7 @@ void main() {
       'Pengaduan',
       'Stok & opname',
       'Batch',
+      'Permintaan pembeli',
       'Data bulanan',
       'Pengguna',
       'Monitor sinkron',
@@ -1003,6 +1005,37 @@ void main() {
     await t.pumpWidget(AplikasiWeb(sesi: SesiWeb(ApiDemo(), pakaiPengatur: false), modeDemo: true, batchAwal: 'BX7K2M9QRA'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('hasilTelusurBatch')), findsOneWidget);
+  });
+
+  testWidgets('katalog pembeli: dari login, tautan ?katalog, dan portal eksportir; isi katalog & nilai unik; tampilan HP', (t) async {
+    await buka(t);
+    await t.ensureVisible(find.byKey(const Key('bukaKatalog')));
+    await t.tap(find.byKey(const Key('bukaKatalog')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('katalogPembuka')), findsOneWidget);
+    expect(find.byKey(const Key('produk_cengkeh')), findsOneWidget);
+    expect(find.byKey(const Key('produk_pala')), findsOneWidget);
+    expect(find.text('Kelas A'), findsNWidgets(2));
+    for (final n in nilaiUnik) {
+      expect(find.text(n.$2), findsOneWidget);
+    }
+    // Tidak menampilkan harga atau stok.
+    expect(find.textContaining('Rp'), findsNothing);
+    // Dari katalog ke telusur batch, lalu kembali ke katalog dari portal eksportir.
+    await t.ensureVisible(find.byKey(const Key('katalogKeTelusur')));
+    await t.tap(find.byKey(const Key('katalogKeTelusur')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('kodeTelusurBatch')), findsOneWidget);
+    await t.tap(find.byKey(const Key('eksportirKeKatalog')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('katalogPembuka')), findsOneWidget);
+
+    // Tautan langsung ?katalog, layar HP sempit tanpa luapan.
+    t.view.physicalSize = const Size(375, 800);
+    await t.pumpWidget(AplikasiWeb(sesi: SesiWeb(ApiDemo(), pakaiPengatur: false), modeDemo: true, katalog: true));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('katalogPembuka')), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('uji pemulihan cadangan: admin mencatat dari tempelan JSON, catatan wajib bila gagal, status & jatuh tempo', (t) async {

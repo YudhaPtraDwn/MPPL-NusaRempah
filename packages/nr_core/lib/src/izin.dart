@@ -69,7 +69,10 @@ enum Izin {
 
   // Cadangan basis data: catat & baca hasil uji pemulihan
   cadanganKelola('cadangan.kelola'),
-  cadanganBaca('cadangan.baca');
+  cadanganBaca('cadangan.baca'),
+
+  // Pembeli: tindak lanjut permintaan penawaran dari katalog publik
+  pembeliKelola('pembeli.kelola');
 
   const Izin(this.kode);
   final String kode;
@@ -157,6 +160,7 @@ const Map<Peran, Set<Izin>> matriksIzin = {
     Izin.dataBulananKunci,
     Izin.surveiIsi,
     Izin.cadanganKelola,
+    Izin.pembeliKelola,
   },
   Peran.pendamping: {
     Izin.petaniTarikPersetujuan,

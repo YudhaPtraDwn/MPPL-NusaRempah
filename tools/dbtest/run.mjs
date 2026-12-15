@@ -324,6 +324,11 @@ const ENDPOINT = {
   'daftar_penanggung_jawab_aduan()': { izin: 'aduan.kelola', sql: `select * from api_v1.daftar_penanggung_jawab_aduan()` },
   'ringkasan_nota(integer)': { izin: 'dasbor.baca', sql: `select api_v1.ringkasan_nota(30)` },
   'foto_nota(uuid)': { izin: 'transaksi.baca_semua', sql: `select api_v1.foto_nota(gen_random_uuid())` },
+  // Nilai strategis S1–S3: tindak lanjut permintaan penawaran
+  'daftar_permintaan(text)': { izin: 'pembeli.kelola', sql: `select api_v1.daftar_permintaan(null)` },
+  'tindak_permintaan(uuid,text,bigint,date,text)': {
+    izin: 'pembeli.kelola', galatBoleh: 'input_tidak_valid:permintaan', sql: `select api_v1.tindak_permintaan(gen_random_uuid(), 'dihubungi')`,
+  },
 };
 
 // Fungsi publik (tanpa login) — sengaja sedikit dan hanya membaca.
@@ -332,6 +337,8 @@ const PUBLIK = {
   // Portal petani (Rilis 2): dibatasi laju per IP, tanpa data pribadi kecuali untuk petani yang masuk.
   'verifikasi_struk(text)': true, 'telusur_batch(text)': true, 'masuk_petani(text,text)': true, 'riwayat_petani(text)': true, 'keluar_petani(text)': true,
   'kirim_aduan(text,text,text,text,text)': true, 'cek_aduan(text)': true,
+  // Katalog pembeli: permintaan & bukti penawaran, bukti mutu bulan terkunci.
+  'kirim_permintaan(text,text,text,text,text,integer,date,text)': true, 'cek_permintaan(text)': true, 'bukti_mutu()': true,
 };
 
 const izinPeran = {};
@@ -1922,6 +1929,27 @@ await uji('13c pengaduan (P4): web tanpa nama, lisan oleh pendamping, tenggat 3 
   sama(z.galat, 'terlalu_banyak_percobaan');
   const au = await sebagai(pengguna.pendamping.ktx, `select aksi from api_v1.baca_audit(200, null)`);
   harus(au.some((x) => x.aksi === 'tindak_aduan') && au.some((x) => x.aksi === 'catat_aduan'), 'pendamping melihat audit pengaduan');
+});
+await uji('18g katalog pembeli: permintaan -> bukti penawaran -> sepakat; kontak tidak bocor; laju dibatasi', async () => {
+  const ip = DARI_IP('10.0.7.1'), A = pengguna.admin.ktx;
+  const bulan = `(date_trunc('month', now()) + interval '2 months')::date`;
+  const [{ r }] = await sebagai(ip, `select api_v1.kirim_permintaan('PT Rempah Uji', 'Belanda', 'beli@uji.example', 'cengkeh', 'A', 2000, ${bulan}, 'uji') r`);
+  harus(/^PP[A-Z2-9]{8}$/.test(r.kode) && r.status === 'baru' && r.penawaran === null, JSON.stringify(r));
+  sama(await galat(sebagai(ip, `select api_v1.kirim_permintaan('PT', 'NL', 'x@y.zz', 'cengkeh', 'A', 10, ${bulan})`)), 'input_tidak_valid:jumlah_kg');
+  const [{ d }] = await sebagai(A, `select api_v1.daftar_permintaan(null) d`);
+  const x = d.find((v) => v.kode === r.kode);
+  sama(x.kontak, 'beli@uji.example');
+  await sebagai(A, `select api_v1.tindak_permintaan($1, 'penawaran', 95000, current_date + 14, 'FOB Ambon')`, [x.id]);
+  const [{ c }] = await sebagai(DARI_IP('10.0.7.2'), `select api_v1.cek_permintaan($1) c`, [r.kode.toLowerCase()]);
+  harus(c.ada && c.status === 'penawaran' && Number(c.penawaran.nilai) === 190000000 && !c.penawaran.kedaluwarsa, JSON.stringify(c));
+  harus(!JSON.stringify(c).includes('uji.example') && !('id' in c), 'kontak & id tidak publik');
+  sama(await galat(sebagai(A, `select api_v1.tindak_permintaan($1, 'dihubungi')`, [x.id])), 'status_tidak_valid');
+  await sebagai(A, `select api_v1.tindak_permintaan($1, 'sepakat')`, [x.id]);
+  sama((await sebagai(ANON, `select api_v1.cek_permintaan($1) c`, [r.kode]))[0].c.status, 'sepakat');
+  sama((await sebagai(ANON, `select api_v1.cek_permintaan('PPZZZZZZZZ') c`))[0].c, { ada: false });
+  harus((await sebagai(ANON, `select api_v1.bukti_mutu() b`))[0].b.bulan !== undefined, 'bukti mutu');
+  for (let i = 0; i < 4; i++) await sebagai(ip, `select api_v1.kirim_permintaan('PT Uji ${i}', 'NL', 'a@b.cd', 'pala', 'B', 100, ${bulan})`);
+  sama((await sebagai(ip, `select api_v1.kirim_permintaan('PT Lagi', 'NL', 'a@b.cd', 'pala', 'B', 100, ${bulan}) z`))[0].z.galat, 'terlalu_banyak_percobaan');
 });
 await uji('9l rantai audit tetap utuh setelah semua aktivitas Rilis 1', async () => {
   const [{ v }] = await sebagai(pengguna.pengurus.ktx, `select api_v1.verifikasi_audit() v`);

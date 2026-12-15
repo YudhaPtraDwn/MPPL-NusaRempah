@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nr_core/nr_core.dart';
 
 import '../api.dart';
+import 'katalog_pembeli.dart';
 import 'umum_web.dart';
 
 String _komoditas(Object? k) => Komoditas.values.where((x) => x.kode == k).firstOrNull?.label ?? '$k';
@@ -49,7 +50,17 @@ class _LayarPortalEksportirState extends State<LayarPortalEksportir> {
     final asal = baris(h?['asal']);
     final ut = h?['uji_telusur'] as Map?;
     return Scaffold(
-      appBar: AppBar(title: const Text('Telusur batch NusaRempah')),
+      appBar: AppBar(
+        title: const Text('Telusur batch NusaRempah'),
+        actions: [
+          TextButton.icon(
+            key: const Key('eksportirKeKatalog'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LayarKatalog(api: widget.api))),
+            icon: const Icon(Icons.storefront_outlined),
+            label: const Text('Katalog'),
+          ),
+        ],
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),

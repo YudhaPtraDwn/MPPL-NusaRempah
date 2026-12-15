@@ -12,7 +12,9 @@ import 'halaman_bayar.dart';
 import 'halaman_harga.dart';
 import 'halaman_operasional.dart';
 import 'halaman_pengguna.dart';
+import 'halaman_permintaan.dart';
 import 'halaman_uji_pulih.dart';
+import 'katalog_pembeli.dart';
 import 'masuk.dart';
 import 'portal_eksportir.dart';
 import 'portal_petani.dart';
@@ -41,6 +43,7 @@ final semuaMenu = <Menu>[
   Menu('Pengaduan', Icons.support_agent_outlined, const ['aduan.kelola', 'aduan.baca_bayar'], (s) => HalamanAduan(sesi: s)),
   Menu('Stok & opname', Icons.inventory_2_outlined, const ['stok.baca'], (s) => HalamanStok(sesi: s)),
   Menu('Batch', Icons.qr_code_2_outlined, const ['batch.baca'], (s) => HalamanBatch(sesi: s)),
+  Menu('Permintaan pembeli', Icons.request_quote_outlined, const ['pembeli.kelola'], (s) => HalamanPermintaan(sesi: s)),
   Menu('Data bulanan', Icons.calendar_month_outlined, const ['data_bulanan.baca', 'data_bulanan.isi', 'survei.isi'], (s) => HalamanDataBulanan(sesi: s)),
   Menu('Pengguna', Icons.manage_accounts_outlined, const ['pengguna.kelola'], (s) => HalamanPengguna(sesi: s)),
   Menu('Monitor sinkron', Icons.sync_outlined, const ['perangkat.kelola'], (s) => HalamanMonitor(sesi: s)),
@@ -56,7 +59,7 @@ List<Menu> menuUntuk(SesiWeb s) => [
 ];
 
 class AplikasiWeb extends StatelessWidget {
-  const AplikasiWeb({super.key, required this.sesi, this.modeDemo = false, this.portalAwal, this.batchAwal});
+  const AplikasiWeb({super.key, required this.sesi, this.modeDemo = false, this.portalAwal, this.batchAwal, this.katalog = false});
   final SesiWeb sesi;
   final bool modeDemo;
 
@@ -65,6 +68,9 @@ class AplikasiWeb extends StatelessWidget {
 
   /// Bukan null = buka portal telusur batch untuk pembeli/eksportir (`?batch=KODE` atau `?eksportir`).
   final String? batchAwal;
+
+  /// true = buka katalog publik untuk calon pembeli (`?katalog` atau `?pembeli`).
+  final bool katalog;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -75,6 +81,8 @@ class AplikasiWeb extends StatelessWidget {
       listenable: sesi,
       builder: (context, _) => sesi.profil != null
           ? Kerangka(sesi: sesi, modeDemo: modeDemo)
+          : katalog
+          ? LayarKatalog(api: sesi.api)
           : batchAwal != null
           ? LayarPortalEksportir(api: sesi.api, awal: batchAwal!.isEmpty ? null : batchAwal)
           : portalAwal != null

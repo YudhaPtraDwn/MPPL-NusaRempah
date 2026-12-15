@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../sesi_web.dart';
+import 'katalog_pembeli.dart';
 import 'portal_eksportir.dart';
 import 'portal_petani.dart';
 import 'umum_web.dart';
@@ -160,6 +161,14 @@ class _LayarMasukState extends State<LayarMasuk> {
                         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LayarPortalEksportir(api: s.api))),
                         icon: const Icon(Icons.local_shipping_outlined),
                         label: const Text('Pembeli/eksportir: telusur batch'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        key: const Key('bukaKatalog'),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LayarKatalog(api: s.api))),
+                        icon: const Icon(Icons.storefront_outlined),
+                        label: const Text('Calon pembeli: katalog & keunggulan'),
                       ),
                     ],
                   ),

@@ -18,5 +18,6 @@ void main() {
   final q = Uri.base.queryParameters;
   final portal = q['struk'] ?? (q.containsKey('petani') ? '' : null);
   final batch = q['batch'] ?? (q.containsKey('eksportir') ? '' : null);
-  runApp(AplikasiWeb(sesi: SesiWeb(api), modeDemo: demo, portalAwal: portal, batchAwal: batch));
+  final katalog = q.containsKey('katalog') || q.containsKey('pembeli');
+  runApp(AplikasiWeb(sesi: SesiWeb(api), modeDemo: demo, portalAwal: portal, batchAwal: batch, katalog: katalog));
 }
