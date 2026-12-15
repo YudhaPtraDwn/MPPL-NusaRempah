@@ -129,7 +129,9 @@ class _DialogTindakPermintaanState extends State<DialogTindakPermintaan> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
         children: [
+          const SizedBox(height: 4),
           DropdownButtonFormField<String>(
             key: const Key('tpStatus'),
             initialValue: _status,

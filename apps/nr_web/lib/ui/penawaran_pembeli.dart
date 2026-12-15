@@ -342,7 +342,9 @@ class _DialogPermintaanState extends State<DialogPermintaan> {
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            spacing: 14,
             children: [
+              const SizedBox(height: 4),
               TextField(
                 key: const Key('ppPerusahaan'),
                 controller: _perusahaan,
