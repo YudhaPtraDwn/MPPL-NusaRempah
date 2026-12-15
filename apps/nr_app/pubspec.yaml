@@ -1,0 +1,48 @@
+name: nr_app
+description: Aplikasi lapangan NusaRempah Digital (pengumpul, gudang, mutu).
+publish_to: none
+version: 0.2.0+2
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  nr_core:
+    path: ../../packages/nr_core
+  drift: ^2.30.0
+  sqlite3: ">=3.1.0 <3.6.0"
+  path: ^1.9.0
+  path_provider: ^2.1.6
+  flutter_secure_storage: ^11.2.0
+  supabase_flutter: ^2.18.5
+  cryptography: ^2.9.0
+  device_info_plus: ^13.3.0
+  package_info_plus: ^10.2.2
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.5.1
+  image_picker: ^1.2.4
+  url_launcher: ^6.3.3
+  share_plus: ^13.3.1
+  pdf: ^3.12.0
+  uuid: ^4.7.0
+  # pdf 3.12 membatasi archive < 4.1; image >= 4.6 butuh archive lebih baru.
+  image: 4.5.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.30.0
+  build_runner: ^2.10.0
+
+flutter:
+  uses-material-design: true
+
+# Basis data lokal terenkripsi: SQLite3MultipleCiphers (MIT) lewat build hook
+# package:sqlite3. Berlaku juga saat `flutter test` di komputer pengembang.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

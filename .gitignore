@@ -1,0 +1,23 @@
+# Dart / Flutter
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+pubspec_overrides.yaml
+
+# Node
+node_modules/
+
+# Rahasia: jangan pernah di-commit
+.env
+*.env
+.env.*
+supabase/.temp/
+supabase/.branches/
+**/android/key.properties
+**/android/*.jks
+**/android/*.keystore
+**/android/local.properties
+dist/

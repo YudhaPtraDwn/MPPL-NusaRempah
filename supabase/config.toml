@@ -1,0 +1,11 @@
+# Konfigurasi Supabase CLI (opsional, untuk menjalankan lokal / `supabase db push`).
+# Di dashboard, setara dengan:
+#   Project Settings -> Data API -> Exposed schemas: tambahkan `api_v1`
+#   Edge Functions -> aktivasi -> Verify JWT: OFF (endpoint publik, dilindungi kode + pembatas percobaan)
+project_id = "nusarempah-digital"
+
+[api]
+schemas = ["public", "graphql_public", "api_v1"]
+
+[functions.aktivasi]
+verify_jwt = false

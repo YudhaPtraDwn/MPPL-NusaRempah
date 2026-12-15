@@ -1,0 +1,14 @@
+{
+  "name": "nr-dbtest",
+  "version": "1.0.0",
+  "description": "Uji migrasi Supabase (PGlite) dan logika Edge Function",
+  "scripts": {
+    "test": "node run.mjs && node --test aktivasi.test.ts"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  },
+  "type": "module",
+  "private": true
+}
