@@ -510,7 +510,7 @@ class ApiDemo implements Api {
   }
 
   Map<String, dynamic> _permintaanPublik(Map<String, dynamic> r) {
-    final ada = r['status'] == 'penawaran' || r['status'] == 'sepakat';
+    final ada = r['harga_per_kg'] != null;
     final hari = _jam().toIso8601String().substring(0, 10);
     return {
       for (final k in ['kode', 'perusahaan', 'negara', 'komoditas', 'kelas', 'jumlah_kg', 'bulan_kirim', 'catatan', 'status', 'dibuat_pada']) k: r[k],
@@ -524,6 +524,7 @@ class ApiDemo implements Api {
               'kedaluwarsa': r['status'] == 'penawaran' && '${r['berlaku_sampai']}'.compareTo(hari) < 0,
             }
           : null,
+      'balasan': r['balasan'],
     };
   }
 
@@ -1243,6 +1244,8 @@ class ApiDemo implements Api {
           'baru': ['dihubungi', 'penawaran', 'batal'],
           'dihubungi': ['penawaran', 'batal'],
           'penawaran': ['penawaran', 'sepakat', 'batal'],
+          'diterima': ['sepakat', 'batal'],
+          'nego': ['penawaran', 'batal'],
         };
         if (!(boleh[r['status']] ?? const []).contains(ke)) throw const GalatApi('status_tidak_valid');
         final catatan = '${p['p_catatan'] ?? ''}'.trim();
@@ -1255,12 +1258,31 @@ class ApiDemo implements Api {
           r['harga_per_kg'] = h;
           r['berlaku_sampai'] = '${p['p_berlaku_sampai']}';
           r['ditawarkan_pada'] = _jam().toIso8601String();
+          r.remove('balasan');
         }
         if (ke == 'batal' && catatan.length < 5) throw const GalatApi('alasan_wajib');
         if (catatan.isNotEmpty) r['catatan_koperasi'] = catatan;
         r['status'] = ke;
         _audit('tindak_permintaan', 'permintaan', catatan.isEmpty ? null : catatan, 'pembeli.kelola');
         return null;
+      case 'balas_penawaran':
+        final kode = '${p['p_kode'] ?? ''}'.replaceAll(RegExp('[^A-Za-z0-9]'), '').toUpperCase();
+        String bersih(Object? k) => '${k ?? ''}'.toLowerCase().replaceAll(RegExp(r'[\s\-\.\(\)\+]'), '');
+        final r = permintaan.where((x) => x['kode'] == kode).firstOrNull;
+        if (r == null || bersih(r['kontak']) != bersih(p['p_kontak'])) return {'galat': 'kontak_tidak_cocok'};
+        final hari = _jam().toIso8601String().substring(0, 10);
+        if (r['status'] != 'penawaran' || '${r['berlaku_sampai']}'.compareTo(hari) < 0) throw const GalatApi('penawaran_tidak_bisa_dibalas');
+        final j = '${p['p_balasan']}';
+        final cat = '${p['p_catatan'] ?? ''}'.trim();
+        if (j != 'terima' && cat.length < 5) throw const GalatApi('alasan_wajib');
+        r['status'] = const {'terima': 'diterima', 'nego': 'nego'}[j] ?? 'batal';
+        r['balasan'] = {
+          'jenis': j,
+          'catatan': cat.isEmpty ? null : cat,
+          'harga_diminta_per_kg': j == 'nego' ? p['p_harga_diminta_per_kg'] : null,
+          'dibalas_pada': _jam().toIso8601String(),
+        };
+        return {'ada': true, ..._permintaanPublik(r)};
       case 'cek_aduan':
         final a = aduan.where((a) => a['kode'] == '${p!['p_kode']}'.trim().toUpperCase()).firstOrNull;
         if (a == null) return {'ada': false};

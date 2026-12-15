@@ -58,6 +58,11 @@ class _HalamanPermintaanState extends State<HalamanPermintaan> {
                               'Penawaran ${rp((r['penawaran'] as Map)['harga_per_kg'])}/kg s.d. ${formatTanggal((r['penawaran'] as Map)['berlaku_sampai'])}'
                                   '${(r['penawaran'] as Map)['kedaluwarsa'] == true ? ' (kedaluwarsa)' : ''}',
                             if (r['catatan'] != null) 'Catatan pembeli: ${r['catatan']}',
+                            if (r['balasan'] is Map)
+                              'Balasan pembeli (${formatWaktu((r['balasan'] as Map)['dibalas_pada'])}): '
+                                  '${const {'terima': 'MENERIMA', 'nego': 'MINTA NEGO', 'tolak': 'MENOLAK'}[(r['balasan'] as Map)['jenis']]}'
+                                  '${(r['balasan'] as Map)['harga_diminta_per_kg'] != null ? ' ${rp((r['balasan'] as Map)['harga_diminta_per_kg'])}/kg' : ''}'
+                                  '${(r['balasan'] as Map)['catatan'] != null ? ' · "${(r['balasan'] as Map)['catatan']}"' : ''}',
                           ].join('\n'),
                         ),
                         isThreeLine: true,
@@ -112,6 +117,8 @@ class _DialogTindakPermintaanState extends State<DialogTindakPermintaan> {
     _pilihan = switch (s) {
       'baru' => ['dihubungi', 'penawaran', 'batal'],
       'dihubungi' => ['penawaran', 'batal'],
+      'diterima' => ['sepakat', 'batal'],
+      'nego' => ['penawaran', 'batal'],
       _ => ['penawaran', 'sepakat', 'batal'],
     };
     _status = _pilihan.first;
@@ -138,7 +145,14 @@ class _DialogTindakPermintaanState extends State<DialogTindakPermintaan> {
             decoration: const InputDecoration(labelText: 'Langkah'),
             items: [
               for (final s in _pilihan)
-                DropdownMenuItem(value: s, child: Text(s == 'penawaran' && widget.data['status'] == 'penawaran' ? 'Revisi penawaran' : statusPermintaan[s]!)),
+                DropdownMenuItem(
+                  value: s,
+                  child: Text(
+                    s == 'penawaran' && const ['penawaran', 'nego'].contains(widget.data['status'])
+                        ? 'Revisi penawaran'
+                        : (s == 'sepakat' ? 'Konfirmasi sepakat' : statusPermintaan[s]!),
+                  ),
+                ),
             ],
             onChanged: (v) => setState(() => _status = v!),
           ),

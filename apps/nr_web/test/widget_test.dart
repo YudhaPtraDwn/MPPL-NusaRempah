@@ -1038,6 +1038,51 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('bukti penawaran: pembeli membalas (kontak wajib cocok), admin mengonfirmasi sepakat', (t) async {
+    final api = ApiDemo();
+    final r =
+        await api.rpc('kirim_permintaan', {
+              'p_perusahaan': 'PT Uji',
+              'p_negara': 'Belanda',
+              'p_kontak': 'beli@uji.test',
+              'p_komoditas': 'cengkeh',
+              'p_kelas': 'A',
+              'p_jumlah_kg': 1000,
+              'p_bulan_kirim': '2027-02-01',
+            })
+            as Map;
+    final pp = api.permintaan.first;
+    pp
+      ..['status'] = 'penawaran'
+      ..['harga_per_kg'] = 95000
+      ..['berlaku_sampai'] = '2099-01-01'
+      ..['ditawarkan_pada'] = '2026-12-15T09:00:00';
+    t.view.physicalSize = const Size(1440, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(AplikasiWeb(sesi: SesiWeb(api, pakaiPengatur: false), modeDemo: true, katalog: true));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('kodePenawaran')), '${r['kode']}');
+    await t.ensureVisible(find.byKey(const Key('cekPenawaran')));
+    await t.tap(find.byKey(const Key('cekPenawaran')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('rincianPenawaran')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('balas_terima')));
+    await t.tap(find.byKey(const Key('balas_terima')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('bpKontak')), 'orang@lain.test');
+    await t.tap(find.byKey(const Key('bpKirim')));
+    await t.pumpAndSettle();
+    expect(find.text('Kontak tidak cocok dengan yang diisi saat meminta penawaran.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('bpKontak')), ' BELI@uji.test ');
+    await t.tap(find.byKey(const Key('bpKirim')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('balasanPembeli')), findsOneWidget);
+    expect(find.text('Diterima pembeli, menunggu konfirmasi'), findsOneWidget);
+    expect(find.byKey(const Key('balas_terima')), findsNothing);
+    expect(pp['status'], 'diterima');
+  });
+
   testWidgets('uji pemulihan cadangan: admin mencatat dari tempelan JSON, catatan wajib bila gagal, status & jatuh tempo', (t) async {
     final api = ApiDemo();
     final s = await buka(t, api: api);

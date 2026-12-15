@@ -97,6 +97,8 @@ const statusPermintaan = {
   'baru': 'Diterima, menunggu dihubungi',
   'dihubungi': 'Sedang dibahas dengan koperasi',
   'penawaran': 'Penawaran dikirim',
+  'diterima': 'Diterima pembeli, menunggu konfirmasi',
+  'nego': 'Pembeli minta nego',
   'sepakat': 'Sepakat',
   'batal': 'Dibatalkan',
 };
@@ -199,7 +201,7 @@ class _PanelPenawaranState extends State<PanelPenawaran> {
               ],
             ),
             if (_galat != null) ...[const SizedBox(height: 12), Text(_galat!, style: const TextStyle(color: Warna.merah))],
-            if (_hasil != null) ...[const SizedBox(height: 16), BuktiPenawaran(data: _hasil!)],
+            if (_hasil != null) ...[const SizedBox(height: 16), BuktiPenawaran(data: _hasil!, api: widget.api, diperbarui: (r) => setState(() => _hasil = r))],
           ],
         ),
       ),
@@ -209,8 +211,12 @@ class _PanelPenawaranState extends State<PanelPenawaran> {
 
 /// Bukti permintaan dan (bila ada) penawaran koperasi. Tanpa kontak pembeli.
 class BuktiPenawaran extends StatelessWidget {
-  const BuktiPenawaran({super.key, required this.data});
+  const BuktiPenawaran({super.key, required this.data, this.api, this.diperbarui});
   final Map<String, dynamic> data;
+
+  /// Bila diisi, pembeli bisa membalas penawaran yang masih berlaku.
+  final Api? api;
+  final void Function(Map<String, dynamic>)? diperbarui;
 
   @override
   Widget build(BuildContext context) {
@@ -265,10 +271,174 @@ class BuktiPenawaran extends StatelessWidget {
                 if (pn['catatan'] != null) Text('Syarat: ${pn['catatan']}'),
               ],
             ),
+          if (d['balasan'] is Map) ...[const SizedBox(height: 8), _RincianBalasan(Map<String, dynamic>.from(d['balasan'] as Map))],
+          if (api != null && status == 'penawaran' && pn != null && !kedaluwarsa) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (jenis, label, ikon) in const [
+                  ('terima', 'Terima penawaran', Icons.check_circle_outline),
+                  ('nego', 'Minta nego', Icons.forum_outlined),
+                  ('tolak', 'Tolak', Icons.cancel_outlined),
+                ])
+                  (jenis == 'terima' ? FilledButton.icon : OutlinedButton.icon)(
+                    key: Key('balas_$jenis'),
+                    onPressed: () async {
+                      final r = await showDialog<Map<String, dynamic>>(
+                        context: context,
+                        builder: (_) => DialogBalasPenawaran(api: api!, kode: '${d['kode']}', jenis: jenis, penawaran: pn),
+                      );
+                      if (r != null) diperbarui?.call(r);
+                    },
+                    icon: Icon(ikon),
+                    label: Text(label),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 8),
           const Text('Bukti ini dari basis data koperasi. Kontak Anda tidak ditampilkan di sini.', style: TextStyle(fontSize: 12, color: Warna.abu)),
         ],
       ),
+    );
+  }
+}
+
+class _RincianBalasan extends StatelessWidget {
+  const _RincianBalasan(this.b);
+  final Map<String, dynamic> b;
+
+  @override
+  Widget build(BuildContext context) {
+    final teks = switch (b['jenis']) {
+      'terima' => 'Anda menerima penawaran ini',
+      'nego' => 'Anda meminta nego${b['harga_diminta_per_kg'] != null ? ' (${rp(b['harga_diminta_per_kg'])} per kg)' : ''}',
+      _ => 'Anda menolak penawaran ini',
+    };
+    return Container(
+      key: const Key('balasanPembeli'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$teks · ${formatWaktu(b['dibalas_pada'])}', style: const TextStyle(fontWeight: FontWeight.w600)),
+          if (b['catatan'] != null) Text('"${b['catatan']}"'),
+          if (b['jenis'] == 'terima') const Text('Koperasi akan mengonfirmasi dan menghubungi Anda untuk kontrak.', style: TextStyle(color: Warna.abu)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Balasan pembeli: wajib mengetik ulang kontak yang diisi saat meminta penawaran.
+class DialogBalasPenawaran extends StatefulWidget {
+  const DialogBalasPenawaran({super.key, required this.api, required this.kode, required this.jenis, required this.penawaran});
+  final Api api;
+  final String kode;
+  final String jenis;
+  final Map<String, dynamic> penawaran;
+
+  @override
+  State<DialogBalasPenawaran> createState() => _DialogBalasPenawaranState();
+}
+
+class _DialogBalasPenawaranState extends State<DialogBalasPenawaran> {
+  final _kontak = TextEditingController();
+  final _catatan = TextEditingController();
+  final _harga = TextEditingController();
+  String? _galat;
+  bool _sibuk = false;
+
+  Future<void> _kirim() async {
+    setState(() {
+      _sibuk = true;
+      _galat = null;
+    });
+    try {
+      final h = int.tryParse(_harga.text.replaceAll(RegExp(r'[^0-9]'), ''));
+      final r = Map<String, dynamic>.from(
+        await widget.api.rpc('balas_penawaran', {
+              'p_kode': widget.kode,
+              'p_kontak': _kontak.text.trim(),
+              'p_balasan': widget.jenis,
+              'p_catatan': _catatan.text.trim().isEmpty ? null : _catatan.text.trim(),
+              'p_harga_diminta_per_kg': widget.jenis == 'nego' ? h : null,
+            })
+            as Map,
+      );
+      if (r['galat'] != null) throw GalatApi('${r['galat']}');
+      if (mounted) Navigator.of(context).pop(r);
+    } catch (e) {
+      setState(() => _galat = pesanGalat(e));
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final j = widget.jenis;
+    final pn = widget.penawaran;
+    return AlertDialog(
+      title: Text(switch (j) {
+        'terima' => 'Terima penawaran ${widget.kode}',
+        'nego' => 'Minta nego ${widget.kode}',
+        _ => 'Tolak penawaran ${widget.kode}',
+      }),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
+          children: [
+            Text('Penawaran: ${rp(pn['harga_per_kg'])} per kg · total ${rp(pn['nilai'])} · berlaku sampai ${formatTanggal(pn['berlaku_sampai'])}'),
+            TextField(
+              key: const Key('bpKontak'),
+              controller: _kontak,
+              decoration: const InputDecoration(labelText: 'Email atau WhatsApp saat meminta penawaran', helperText: 'Untuk memastikan balasan ini dari Anda'),
+            ),
+            if (j == 'nego')
+              TextField(
+                key: const Key('bpHarga'),
+                controller: _harga,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Harga yang Anda minta per kg (Rp, opsional)'),
+              ),
+            TextField(
+              key: const Key('bpCatatan'),
+              controller: _catatan,
+              maxLength: 300,
+              decoration: InputDecoration(
+                labelText: switch (j) {
+                  'terima' => 'Catatan (opsional)',
+                  'nego' => 'Yang ingin dinegosiasikan (wajib)',
+                  _ => 'Alasan menolak (wajib)',
+                },
+              ),
+            ),
+            if (j == 'terima')
+              const Text(
+                'Dengan menerima, Anda menyetujui harga dan syarat di atas. Koperasi akan mengonfirmasi kesepakatan.',
+                style: TextStyle(fontSize: 13, color: Warna.abu),
+              ),
+            if (_galat != null)
+              Text(
+                _galat!,
+                key: const Key('bpGalat'),
+                style: const TextStyle(color: Warna.merah),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+        FilledButton(key: const Key('bpKirim'), onPressed: _sibuk ? null : _kirim, child: const Text('Kirim balasan')),
+      ],
     );
   }
 }

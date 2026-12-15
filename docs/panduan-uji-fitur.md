@@ -138,7 +138,9 @@ Centang tiap butir. Kolom "Fitur" mengacu ke kode di dokumen persiapan.
 | Katalog → **Minta penawaran** → isi perusahaan, negara, kontak, komoditas, kelas, kg (≥ 50), bulan kirim | Muncul kode **PP…** sebagai bukti permintaan, status "Diterima, menunggu dihubungi" | S2 |
 | Admin → **Permintaan pembeli** → Tindak lanjut → Dihubungi, lalu Penawaran (harga/kg, berlaku sampai, syarat) | Status berubah; kontak pembeli hanya terlihat di sini; tercatat di audit | S3 |
 | Katalog → ketik kode PP → **Cek bukti** | Bukti penawaran: harga/kg, nilai total, berlaku sampai, syarat; tanpa kontak | S2–S3 |
-| Admin → Tindak lanjut → Sepakat (atau Batal dengan alasan) | Bukti di katalog berubah menjadi "Sepakat"/"Dibatalkan"; tidak bisa diubah lagi | S3 |
+| Pembeli di bukti penawaran → **Terima penawaran** → ketik ulang email/WA yang diisi saat meminta | Status "Diterima pembeli, menunggu konfirmasi"; waktu balasan tersimpan sebagai bukti | S3 |
+| Pembeli → **Minta nego** (harga yang diminta + alasan) atau **Tolak** (alasan) | Status "Pembeli minta nego" / "Dibatalkan"; admin melihat balasan di Permintaan pembeli | S3 |
+| Admin → Tindak lanjut: pembeli menerima → **Konfirmasi sepakat**; pembeli nego → **Revisi penawaran** (pembeli bisa membalas lagi) atau Batal | Bukti di katalog ikut berubah; sepakat/batal tidak bisa diubah lagi; semua tercatat di audit | S3 |
 
 **6. Web: admin, pengurus, pendamping**
 
@@ -166,6 +168,7 @@ Centang tiap butir. Kolom "Fitur" mengacu ke kode di dokumen persiapan.
 - Web lama diam → keluar otomatis.
 - Permintaan penawaran di bawah 50 kg atau bulan kirim lewat → ditolak; lebih dari 5 permintaan per jam dari satu IP → "Terlalu banyak percobaan".
 - Sepakat atas penawaran yang lewat masa berlaku → ditolak, kirim penawaran baru dulu. Batal tanpa alasan → ditolak.
+- Membalas penawaran dengan kontak yang salah → "Kontak tidak cocok"; salah 5× untuk kode yang sama → dikunci sementara. Membalas penawaran yang kedaluwarsa atau sudah dibalas → ditolak.
 - Selain admin membuka menu Permintaan pembeli → tidak tampil.
 
 ---
@@ -173,10 +176,10 @@ Centang tiap butir. Kolom "Fitur" mengacu ke kode di dokumen persiapan.
 ## C. Uji otomatis (pengembang)
 
 ```powershell
-cd tools/dbtest; node run.mjs                 # 924 uji basis data (tiap endpoint x semua peran, anon, tanpa login)
+cd tools/dbtest; node run.mjs                 # 925 uji basis data (tiap endpoint x semua peran, anon, tanpa login)
 cd packages/nr_core; flutter test             # 39 uji aturan inti
 cd apps/nr_app; flutter test                  # 52 uji aplikasi
-cd apps/nr_web; flutter test                  # 37 uji web
+cd apps/nr_web; flutter test                  # 38 uji web
 node tools/dbtest/cek_skema_lengkap.mjs       # skema gabungan terpasang utuh
 ```
 

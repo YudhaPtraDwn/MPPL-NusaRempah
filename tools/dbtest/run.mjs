@@ -339,6 +339,7 @@ const PUBLIK = {
   'kirim_aduan(text,text,text,text,text)': true, 'cek_aduan(text)': true,
   // Katalog pembeli: permintaan & bukti penawaran, bukti mutu bulan terkunci.
   'kirim_permintaan(text,text,text,text,text,integer,date,text)': true, 'cek_permintaan(text)': true, 'bukti_mutu()': true,
+  'balas_penawaran(text,text,text,text,bigint)': true,
 };
 
 const izinPeran = {};
@@ -1950,6 +1951,46 @@ await uji('18g katalog pembeli: permintaan -> bukti penawaran -> sepakat; kontak
   harus((await sebagai(ANON, `select api_v1.bukti_mutu() b`))[0].b.bulan !== undefined, 'bukti mutu');
   for (let i = 0; i < 4; i++) await sebagai(ip, `select api_v1.kirim_permintaan('PT Uji ${i}', 'NL', 'a@b.cd', 'pala', 'B', 100, ${bulan})`);
   sama((await sebagai(ip, `select api_v1.kirim_permintaan('PT Lagi', 'NL', 'a@b.cd', 'pala', 'B', 100, ${bulan}) z`))[0].z.galat, 'terlalu_banyak_percobaan');
+});
+await uji('18h balasan pembeli: kontak wajib cocok; terima -> admin sepakat; nego -> revisi; tolak -> batal; kedaluwarsa ditolak', async () => {
+  const A = pengguna.admin.ktx;
+  const bulan = `(date_trunc('month', now()) + interval '1 month')::date`;
+  const buat = async (ip) => {
+    const [{ r }] = await sebagai(DARI_IP(ip), `select api_v1.kirim_permintaan('PT Balas', 'Jepang', '+62 812-0000-9999', 'pala', 'A', 500, ${bulan}) r`);
+    const [{ d }] = await sebagai(A, `select api_v1.daftar_permintaan(null) d`);
+    const id = d.find((v) => v.kode === r.kode).id;
+    await sebagai(A, `select api_v1.tindak_permintaan($1, 'penawaran', 120000, current_date + 7, 'CIF Osaka')`, [id]);
+    return { kode: r.kode, id };
+  };
+  const balas = (kode, kontak, j, cat = null, h = null, ip = '10.0.8.1') =>
+    sebagai(DARI_IP(ip), `select api_v1.balas_penawaran($1, $2, $3, $4, $5) b`, [kode, kontak, j, cat, h]).then((x) => x[0].b);
+  // Terima
+  const p1 = await buat('10.0.8.11');
+  sama((await balas(p1.kode, 'orang@lain.id', 'terima')).galat, 'kontak_tidak_cocok');
+  const t = await balas(p1.kode.toLowerCase(), '6281200009999', 'terima');
+  harus(t.status === 'diterima' && t.balasan.jenis === 'terima' && t.balasan.dibalas_pada, JSON.stringify(t));
+  sama(await galat(balas(p1.kode, '+62 812-0000-9999', 'tolak', 'berubah pikiran')), 'penawaran_tidak_bisa_dibalas');
+  await sebagai(A, `select api_v1.tindak_permintaan($1, 'sepakat')`, [p1.id]);
+  sama((await sebagai(ANON, `select api_v1.cek_permintaan($1) c`, [p1.kode]))[0].c.status, 'sepakat');
+  // Nego -> revisi penawaran menghapus balasan aktif
+  const p2 = await buat('10.0.8.12');
+  sama(await galat(balas(p2.kode, '+62 812-0000-9999', 'nego')), 'alasan_wajib');
+  const n = await balas(p2.kode, '+62 812-0000-9999', 'nego', 'Mohon harga 110 ribu', 110000);
+  harus(n.status === 'nego' && Number(n.balasan.harga_diminta_per_kg) === 110000 && Number(n.penawaran.harga_per_kg) === 120000, JSON.stringify(n));
+  await sebagai(A, `select api_v1.tindak_permintaan($1, 'penawaran', 115000, current_date + 7, null)`, [p2.id]);
+  const c2 = (await sebagai(ANON, `select api_v1.cek_permintaan($1) c`, [p2.kode]))[0].c;
+  harus(c2.status === 'penawaran' && c2.balasan === null && Number(c2.penawaran.harga_per_kg) === 115000, JSON.stringify(c2));
+  // Tolak
+  sama((await balas(p2.kode, '+62 812-0000-9999', 'tolak', 'Sudah dapat pemasok lain')).status, 'batal');
+  // Kedaluwarsa
+  const p3 = await buat('10.0.8.13');
+  await su(`update inti.permintaan_penawaran set berlaku_sampai = current_date - 1 where id = $1`, [p3.id]);
+  sama(await galat(balas(p3.kode, '+62 812-0000-9999', 'terima')), 'penawaran_tidak_bisa_dibalas');
+  // Kontak salah 5x per kode -> dikunci (IP berbeda-beda)
+  for (let i = 0; i < 5; i++) await balas(p3.kode, 'salah@x.id', 'terima', null, null, `10.0.8.${30 + i}`);
+  sama((await balas(p3.kode, '+62 812-0000-9999', 'terima', null, null, '10.0.8.50')).galat, 'terlalu_banyak_percobaan');
+  const au = await sebagai(A, `select aksi from api_v1.baca_audit(300, null)`);
+  harus(au.some((x) => x.aksi === 'balas_penawaran'), 'balasan pembeli tercatat di audit');
 });
 await uji('9l rantai audit tetap utuh setelah semua aktivitas Rilis 1', async () => {
   const [{ v }] = await sebagai(pengguna.pengurus.ktx, `select api_v1.verifikasi_audit() v`);
