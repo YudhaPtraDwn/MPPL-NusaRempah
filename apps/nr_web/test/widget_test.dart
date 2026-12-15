@@ -1083,6 +1083,47 @@ void main() {
     expect(pp['status'], 'diterima');
   });
 
+  testWidgets('nego: harga yang diminta pembeli tampil di dialog admin dan tetap tampil setelah revisi', (t) async {
+    final api = ApiDemo();
+    final s = await buka(t, api: api);
+    final r =
+        await api.rpc('kirim_permintaan', {
+              'p_perusahaan': 'PT Nego',
+              'p_negara': 'Jepang',
+              'p_kontak': '0812-0000-9999',
+              'p_komoditas': 'pala',
+              'p_kelas': 'B',
+              'p_jumlah_kg': 500,
+              'p_bulan_kirim': '2027-03-01',
+            })
+            as Map;
+    api.permintaan.first
+      ..['status'] = 'penawaran'
+      ..['harga_per_kg'] = 120000
+      ..['berlaku_sampai'] = '2099-01-01'
+      ..['ditawarkan_pada'] = '2026-12-15T09:00:00';
+    await api.rpc('balas_penawaran', {
+      'p_kode': r['kode'],
+      'p_kontak': '081200009999',
+      'p_balasan': 'nego',
+      'p_catatan': 'Mohon 110 ribu',
+      'p_harga_diminta_per_kg': 110000,
+    });
+    await masuk(t, '081200000001');
+    await buka_(t, 'Permintaan pembeli');
+    expect(find.textContaining('MINTA NEGO Rp110.000/kg'), findsOneWidget);
+    await t.tap(find.byKey(Key('tindak_${r['kode']}')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Pembeli MINTA NEGO: Rp110.000 per kg'), findsOneWidget);
+    await t.tap(find.byKey(const Key('tpPakaiHargaPembeli')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('tpSimpan')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Nego sebelumnya: Rp110.000/kg'), findsOneWidget);
+    final c = await s.api.rpc('cek_permintaan', {'p_kode': r['kode']}) as Map;
+    expect([c['status'], (c['penawaran'] as Map)['harga_per_kg'], (c['nego_sebelumnya'] as Map)['harga_diminta_per_kg']], ['penawaran', 110000, 110000]);
+  });
+
   testWidgets('uji pemulihan cadangan: admin mencatat dari tempelan JSON, catatan wajib bila gagal, status & jatuh tempo', (t) async {
     final api = ApiDemo();
     final s = await buka(t, api: api);

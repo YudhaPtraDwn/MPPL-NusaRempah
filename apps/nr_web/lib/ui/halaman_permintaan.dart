@@ -63,6 +63,9 @@ class _HalamanPermintaanState extends State<HalamanPermintaan> {
                                   '${const {'terima': 'MENERIMA', 'nego': 'MINTA NEGO', 'tolak': 'MENOLAK'}[(r['balasan'] as Map)['jenis']]}'
                                   '${(r['balasan'] as Map)['harga_diminta_per_kg'] != null ? ' ${rp((r['balasan'] as Map)['harga_diminta_per_kg'])}/kg' : ''}'
                                   '${(r['balasan'] as Map)['catatan'] != null ? ' · "${(r['balasan'] as Map)['catatan']}"' : ''}',
+                            if (r['nego_sebelumnya'] is Map)
+                              'Nego sebelumnya: ${(r['nego_sebelumnya'] as Map)['harga_diminta_per_kg'] != null ? '${rp((r['nego_sebelumnya'] as Map)['harga_diminta_per_kg'])}/kg' : 'tanpa harga'}'
+                                  '${(r['nego_sebelumnya'] as Map)['catatan'] != null ? ' · "${(r['nego_sebelumnya'] as Map)['catatan']}"' : ''}',
                           ].join('\n'),
                         ),
                         isThreeLine: true,
@@ -139,6 +142,7 @@ class _DialogTindakPermintaanState extends State<DialogTindakPermintaan> {
         spacing: 12,
         children: [
           const SizedBox(height: 4),
+          if (widget.data['balasan'] is Map) _BalasanDiDialog(Map<String, dynamic>.from(widget.data['balasan'] as Map), harga: _harga),
           DropdownButtonFormField<String>(
             key: const Key('tpStatus'),
             initialValue: _status,
@@ -208,4 +212,34 @@ class _DialogTindakPermintaanState extends State<DialogTindakPermintaan> {
       ),
     ],
   );
+}
+
+/// Balasan pembeli di dialog tindak lanjut; untuk nego ada tombol memakai harga yang diminta pembeli.
+class _BalasanDiDialog extends StatelessWidget {
+  const _BalasanDiDialog(this.b, {required this.harga});
+  final Map<String, dynamic> b;
+  final TextEditingController harga;
+
+  @override
+  Widget build(BuildContext context) {
+    final diminta = b['harga_diminta_per_kg'];
+    return Container(
+      key: const Key('tpBalasan'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Warna.kuning, borderRadius: BorderRadius.circular(8)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(switch (b['jenis']) {
+            'terima' => 'Pembeli MENERIMA penawaran (${formatWaktu(b['dibalas_pada'])})',
+            'nego' => 'Pembeli MINTA NEGO${diminta != null ? ': ${rp(diminta)} per kg' : ''} (${formatWaktu(b['dibalas_pada'])})',
+            _ => 'Pembeli MENOLAK (${formatWaktu(b['dibalas_pada'])})',
+          }, style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (b['catatan'] != null) Text('"${b['catatan']}"'),
+          if (b['jenis'] == 'nego' && diminta != null)
+            TextButton(key: const Key('tpPakaiHargaPembeli'), onPressed: () => harga.text = '$diminta', child: const Text('Pakai harga pembeli')),
+        ],
+      ),
+    );
+  }
 }

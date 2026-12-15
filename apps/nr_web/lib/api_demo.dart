@@ -525,6 +525,7 @@ class ApiDemo implements Api {
             }
           : null,
       'balasan': r['balasan'],
+      'nego_sebelumnya': r['balasan'] == null ? r['nego_sebelumnya'] : null,
     };
   }
 
@@ -1258,7 +1259,10 @@ class ApiDemo implements Api {
           r['harga_per_kg'] = h;
           r['berlaku_sampai'] = '${p['p_berlaku_sampai']}';
           r['ditawarkan_pada'] = _jam().toIso8601String();
-          r.remove('balasan');
+          final lama = r.remove('balasan');
+          if (lama is Map) {
+            r['nego_sebelumnya'] = {'catatan': lama['catatan'], 'harga_diminta_per_kg': lama['harga_diminta_per_kg'], 'dibalas_pada': lama['dibalas_pada']};
+          }
         }
         if (ke == 'batal' && catatan.length < 5) throw const GalatApi('alasan_wajib');
         if (catatan.isNotEmpty) r['catatan_koperasi'] = catatan;

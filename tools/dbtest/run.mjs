@@ -1980,6 +1980,7 @@ await uji('18h balasan pembeli: kontak wajib cocok; terima -> admin sepakat; neg
   await sebagai(A, `select api_v1.tindak_permintaan($1, 'penawaran', 115000, current_date + 7, null)`, [p2.id]);
   const c2 = (await sebagai(ANON, `select api_v1.cek_permintaan($1) c`, [p2.kode]))[0].c;
   harus(c2.status === 'penawaran' && c2.balasan === null && Number(c2.penawaran.harga_per_kg) === 115000, JSON.stringify(c2));
+  harus(Number(c2.nego_sebelumnya?.harga_diminta_per_kg) === 110000 && c2.nego_sebelumnya.catatan === 'Mohon harga 110 ribu', 'nego sebelumnya tetap tampil');
   // Tolak
   sama((await balas(p2.kode, '+62 812-0000-9999', 'tolak', 'Sudah dapat pemasok lain')).status, 'batal');
   // Kedaluwarsa

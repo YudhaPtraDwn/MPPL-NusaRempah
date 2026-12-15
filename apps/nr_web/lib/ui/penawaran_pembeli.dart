@@ -271,6 +271,16 @@ class BuktiPenawaran extends StatelessWidget {
                 if (pn['catatan'] != null) Text('Syarat: ${pn['catatan']}'),
               ],
             ),
+          if (d['nego_sebelumnya'] is Map) ...[
+            const SizedBox(height: 8),
+            Text(
+              key: const Key('negoSebelumnya'),
+              'Permintaan nego Anda sebelumnya (${formatWaktu((d['nego_sebelumnya'] as Map)['dibalas_pada'])}): '
+              '${(d['nego_sebelumnya'] as Map)['harga_diminta_per_kg'] != null ? '${rp((d['nego_sebelumnya'] as Map)['harga_diminta_per_kg'])} per kg' : 'tanpa harga'}'
+              '${(d['nego_sebelumnya'] as Map)['catatan'] != null ? ' · "${(d['nego_sebelumnya'] as Map)['catatan']}"' : ''}',
+              style: const TextStyle(color: Warna.abu),
+            ),
+          ],
           if (d['balasan'] is Map) ...[const SizedBox(height: 8), _RincianBalasan(Map<String, dynamic>.from(d['balasan'] as Map))],
           if (api != null && status == 'penawaran' && pn != null && !kedaluwarsa) ...[
             const SizedBox(height: 12),

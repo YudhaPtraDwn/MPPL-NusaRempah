@@ -179,7 +179,7 @@ Centang tiap butir. Kolom "Fitur" mengacu ke kode di dokumen persiapan.
 cd tools/dbtest; node run.mjs                 # 925 uji basis data (tiap endpoint x semua peran, anon, tanpa login)
 cd packages/nr_core; flutter test             # 39 uji aturan inti
 cd apps/nr_app; flutter test                  # 52 uji aplikasi
-cd apps/nr_web; flutter test                  # 38 uji web
+cd apps/nr_web; flutter test                  # 39 uji web
 node tools/dbtest/cek_skema_lengkap.mjs       # skema gabungan terpasang utuh
 ```
 
